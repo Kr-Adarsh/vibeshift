@@ -4,11 +4,43 @@ A personal, local transfer tool for two Spotify accounts. **Try demo** opens the
 
 Browser Back returns to the home page; Forward resumes the demo. Demo data and real Spotify connections stay in separate sessions, so trying or exiting the demo leaves your real connection intact.
 
+![VibeShift home page](docs/homepage.png)
+
 ## Run on Ubuntu, macOS or Windows
 
 Extract the archive. From inside the VibeShift directory, run `python3 app.py` with Python 3.10 or later. On Windows use `py app.py`. No pip installs, API keys for third-party services or server deployment are needed.
 
 The app opens your browser. If it doesn't, use the full private URL printed in your terminal. Keep that URL private. For a manual launch, use `python3 app.py --no-browser`. Port 8888 must be free.
+
+**Downloaded a ZIP or already cloned the repo?** Extract the ZIP if needed, then open a terminal in the folder containing `app.py` and paste:
+
+Ubuntu / macOS:
+
+```bash
+python3 app.py
+```
+
+Windows (PowerShell):
+
+```powershell
+py app.py
+```
+
+**Want to clone and run in one go?** Open a terminal where you want the project and paste:
+
+Ubuntu / macOS:
+
+```bash
+git clone https://github.com/Kr-Adarsh/vibeshift.git && cd vibeshift && python3 app.py
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/Kr-Adarsh/vibeshift.git
+cd vibeshift
+py app.py
+```
 
 ## Connect two real accounts
 
