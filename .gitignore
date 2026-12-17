@@ -34,4 +34,5 @@ Thumbs.db
 *.log
 build/
 dist/
+/YShift/
 *.egg-info/

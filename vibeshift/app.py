@@ -1,4 +1,4 @@
-"""Run with python3 app.py. One local, memory-only transfer session per process."""
+"""Run with python3 app.py. Real and demo sessions stay separate and in memory."""
 
 import json
 import re
@@ -51,6 +51,11 @@ class Session:
             "error": self.error,
             "report": list(self.report),
             "client": self.client,
+            "pending_role": next(
+                (role for role, _, expires in self.pending.values()
+                 if expires > time.monotonic()),
+                None,
+            ),
         }
 
     def connect(self, data):
@@ -126,7 +131,7 @@ class Session:
             raise Problem("Wait for the current operation to finish.")
         if path == "/reset":
             self.__init__()
-        elif path == "/demo" and not self.accounts:
+        elif path == "/demo" and not self.accounts and not self.client:
             self.__init__()
             self.demo = True
             self.accounts = {r: Demo(r) for r in ROLES}
@@ -157,6 +162,7 @@ class Session:
 
 
 session = Session()
+demo_session = Session()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -206,6 +212,7 @@ class Handler(BaseHTTPRequestHandler):
         assets = {
             "/": ("index.html", "text/html"),
             "/demo": ("index.html", "text/html"),
+            "/demo/": ("index.html", "text/html"),
             "/style.css": ("style.css", "text/css"),
             "/ui.js": ("ui.js", "text/javascript"),
         }
@@ -235,8 +242,22 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 10_000_000:
                 raise Problem("Request too large.")
             data = json.loads(self.rfile.read(length))
+            demo_request = self.path.startswith("/demo/")
+            path = self.path[len("/demo"):] if demo_request else self.path
+            if (demo_request and path == "/login") or (
+                not demo_request and path == "/demo"
+            ):
+                raise Problem("Use the demo page for demo actions and the home page for Spotify connections.")
             with LOCK:
-                result = session.command(self.path, data)
+                target = demo_session if demo_request else session
+                if demo_request and path == "/demo":
+                    # Starting the demo is atomic and safe to repeat across tabs.
+                    if not target.demo:
+                        target.command("/demo", data)
+                        target.command("/scan", {})
+                    result = target.status()
+                else:
+                    result = target.command(path, data)
             self.reply(result)
         except Exception as exc:  # noqa: BLE001 - redact details at the UI boundary
             self.reply({"error": message(exc)}, code=400)

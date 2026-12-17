@@ -55,6 +55,7 @@ if (location.hash) {
   sessionStorage.setItem("access", location.hash.slice(1));
   history.replaceState(null, "", location.pathname);
 }
+const demoPage = /^\/demo\/?$/.test(location.pathname);
 const labels = {
   mix: "Current vibe playlists",
   owned: "Your playlists",
@@ -68,6 +69,7 @@ let state,
   plan,
   timer,
   pendingRole,
+  actionPending = false,
   selected = new Set(),
   groups = {},
   serial = 0;
@@ -77,25 +79,46 @@ function error(msg) {
   if (msg) $("error").scrollIntoView({ block: "nearest" });
 }
 async function api(path, data = {}) {
-  const res = await fetch("/" + path, {
+  const res = await fetch((demoPage ? "/demo/" : "/") + path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Session": sessionStorage.getItem("access") || "",
     },
     body: JSON.stringify(data),
+  }).catch(() => {
+    const err = Error("Connection lost. Keep the Python process running while VibeShift checks the current session.");
+    err.status = 0;
+    throw err;
   });
-  const obj = await res.json();
-  if (!res.ok) throw Error(obj.error);
+  let obj;
+  try {
+    obj = await res.json();
+  } catch {
+    const err = Error("The app response was interrupted. Keep the Python process running while VibeShift checks the current session.");
+    err.status = res.ok ? 0 : res.status;
+    throw err;
+  }
+  if (!res.ok) {
+    const err = Error(obj.error || "Request failed. Please try again.");
+    err.status = res.status;
+    throw err;
+  }
   return obj;
 }
 const bind = (id, fn) => {
   $(id).onclick = async () => {
+    if (actionPending) return;
+    actionPending = true;
     try {
       error("");
       await fn();
     } catch (e) {
       error(e.message);
+      // Check the outcome of an interrupted command; never replay its writes.
+      if (e.status === 0 || e.status >= 500) poll(true);
+    } finally {
+      actionPending = false;
     }
   };
 };
@@ -134,7 +157,7 @@ bind("reset", async () => {
   $("login").removeAttribute("href");
   $("client").value = "";
   await update("reset");
-  if (location.pathname === "/demo") location.replace("/");
+  if (demoPage) location.replace("/");
 });
 bind("demo", () => {
   location.assign("/demo");
@@ -327,10 +350,14 @@ function results(s) {
   );
 }
 
-function poll() {
+function poll(recovering = false) {
   clearTimeout(timer);
   timer = setTimeout(
-    () => update("status").catch((e) => error(e.message)),
+    () => update("status").catch((e) => {
+      error(e.message);
+      if ((!e.status || e.status >= 500) &&
+          (recovering || pendingRole || ["scanning", "copying"].includes(state?.phase))) poll(recovering);
+    }),
     850,
   );
 }
@@ -338,8 +365,9 @@ async function update(path, data) {
   clearTimeout(timer);
   const ticket = ++serial;
   const s = await api(path, data);
-  if (ticket !== serial) return;
+  if (ticket !== serial) return null;
   state = s;
+  pendingRole = s.pending_role || null;
   const busy = ["scanning", "copying"].includes(s.phase);
   const both = s.accounts.source && s.accounts.destination;
   error(s.error);
@@ -380,34 +408,42 @@ async function update(path, data) {
     show(role, !account);
   }
   show("loginfo", !both);
-  show("loginLink", pendingRole && !both);
+  show("loginLink", pendingRole && !both && $("login").hasAttribute("href"));
   show("scan", both && !busy);
   txt("scan", s.phase === "connect" ? "Preview transfer →" : "Scan again");
   show("busy", busy);
   txt("step", s.phase === "copying" ? "TRANSFERRING" : "SCANNING");
   if ($("progress").textContent !== s.progress) txt("progress", s.progress);
   show("done", s.phase === "done" || s.phase === "failed");
+  if (s.phase !== "preview") $("confirm").close();
   if (!$("done").hidden) results(s);
   show("preview", s.phase === "preview");
   if (s.phase === "preview") {
-    plan = await api("plan");
-    if (ticket !== serial) return;
-    build();
+    const nextPlan = await api("plan");
+    if (ticket !== serial) return null;
+    if (plan?.key !== nextPlan.key) {
+      $("confirm").close();
+      plan = nextPlan;
+      build();
+    }
   } else plan = null;
   if (busy || pendingRole) poll();
   if (path !== "status" && (busy || both)) window.scrollTo(0, 0);
+  return s;
 }
 async function start() {
-  await update("status");
-  if (state.demo) {
-    history.replaceState(null, "", "/demo");
-  } else if (location.pathname === "/demo") {
-    if (state.client || Object.keys(state.accounts).length) {
-      history.replaceState(null, "", "/");
-      throw Error("Disconnect your current session before opening the demo.");
-    }
+  const s = await update("status");
+  if (s && demoPage && !s.demo) {
     await update("demo");
-    await update("scan");
   }
 }
+window.addEventListener("pagehide", () => {
+  clearTimeout(timer);
+  serial++;
+  actionPending = false;
+  $("confirm").close();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) start().catch((e) => error(e.message));
+});
 start().catch((e) => error(e.message));

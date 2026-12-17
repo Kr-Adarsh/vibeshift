@@ -2,6 +2,8 @@
 
 A personal, local transfer tool for two Spotify accounts. **Try demo** opens the offline demo at `/demo` within your private local session. The sample library includes two different playlists named Night drives, intentional repeats and some shared likes.
 
+Browser Back returns to the home page; Forward resumes the demo. Demo data and real Spotify connections stay in separate sessions, so trying or exiting the demo leaves your real connection intact.
+
 ## Run on Ubuntu, macOS or Windows
 
 Extract the archive. From inside the VibeShift directory, run `python3 app.py` with Python 3.10 or later. On Windows use `py app.py`. No pip installs, API keys for third-party services or server deployment are needed.
@@ -46,6 +48,8 @@ docs/                  Guide image editing notes
 ```
 
 Run `python3 -m unittest -v` from this folder. Tests use fixtures and mocked responses. Live sign-in and real Spotify writes require your own app registration and authorization.
+
+Optional browser regression checks: run `node tests/browser_navigation.cjs` in an environment with Playwright and its Chromium browser installed. Set `CHROMIUM_PATH` to use an existing Chrome or Chromium executable. These checks use local fixtures for Spotify sign-in and transfers.
 
 ## Special Thanks:
 
