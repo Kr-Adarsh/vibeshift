@@ -12,7 +12,7 @@ Extract the archive. From inside the VibeShift directory, run `python3 app.py` w
 
 The app opens your browser. If it doesn't, use the full private URL printed in your terminal. Keep that URL private. For a manual launch, use `python3 app.py --no-browser`. Port 8888 must be free.
 
-**Downloaded a ZIP or already cloned the repo?** Extract the ZIP if needed, then open a terminal in the folder containing `app.py` and paste:
+**[Downloaded a ZIP](https://github.com/Kr-Adarsh/vibeshift/releases/download/VibeShift_v1.0/VibeShift.zip) or cloned the repo** then open a terminal and run: 
 
 Ubuntu / macOS:
 
@@ -26,7 +26,7 @@ Windows (PowerShell):
 py app.py
 ```
 
-**Want to clone and run in one go?** Open a terminal where you want the project and paste:
+**Direct Clone and Run:**
 
 Ubuntu / macOS:
 
