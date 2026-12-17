@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>VibeShift · Library transfer</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <strong><i aria-hidden="true"></i>VibeShift</strong
+        ><span id="mode">Local session</span
+        ><button id="reset" hidden>Disconnect</button>
+      </div>
+    </header>
+    <main>
+      <div id="error" role="alert" hidden></div>
+      <section id="intro">
+        <div class="hero">
+          <div>
+            <small>SPOTIFY &nbsp; / &nbsp; ACCOUNT TRANSFER</small>
+            <h1>Take your music<br />with <em>you.</em></h1>
+            <p>
+              Copy favourites and playlists between two Spotify accounts. Review
+              every change before it lands.
+            </p>
+          </div>
+          <div class="sleeve" aria-hidden="true">
+            <div class="record"></div>
+            <div class="cover">
+              <svg viewBox="0 0 160 160" width="156" height="156">
+                <path
+                  d="M22 138 138 22M30 22H138V130"
+                  stroke="#242223"
+                  stroke-width="23"
+                  fill="none"
+                /></svg
+              ><span>01 / 02</span>
+            </div>
+          </div>
+        </div>
+        <article class="setup">
+          <div class="flex setup-heading">
+            <h2>Set up your connection</h2>
+            <div class="setup-actions">
+              <button id="demo">Try demo</button>
+              <button id="guide-open" aria-haspopup="dialog" aria-controls="guide">Guide</button>
+            </div>
+          </div>
+          <p>
+            In the
+            <a
+              href="https://developer.spotify.com/dashboard"
+              target="_blank"
+              rel="noreferrer"
+              >Spotify Developer Dashboard</a
+            >, create a Web API app with your Premium account. Add your other
+            account under User Management.
+          </p>
+          <div class="grid">
+            <label
+              >Redirect URI
+              <span class="field"
+                ><input
+                  readonly
+                  id="uri"
+                  value="http://127.0.0.1:8888/callback"
+                /><button id="copy">Copy</button></span
+              ></label
+            >
+            <label
+              >Client ID<input
+                id="client"
+                spellcheck="false"
+                autocomplete="off"
+                maxlength="32"
+                placeholder="Paste your app’s Client ID"
+            /></label>
+          </div>
+          <p class="hint">
+            Use the exact redirect URI above. Your Client Secret stays with you.
+          </p>
+        </article>
+      </section>
+      <section id="accounts">
+        <div class="grid accounts">
+          <article>
+            <small>01 &nbsp; / &nbsp; SOURCE</small>
+            <h3 id="from">Your current account</h3>
+            <p id="fromId">Read only · Nothing changes here.</p>
+            <button id="source">Connect source</button>
+          </article>
+          <article>
+            <small>02 &nbsp; / &nbsp; DESTINATION</small>
+            <h3 id="to">Your other account</h3>
+            <p id="toId">Receives your selected music.</p>
+            <button id="destination">Connect destination</button>
+          </article>
+        </div>
+        <p id="loginfo">
+          Use separate Spotify logins. If Spotify remembers the wrong account,
+          open the login link in a private window.
+        </p>
+        <div id="loginLink" hidden>
+          <a id="login" target="_blank" rel="noreferrer">Open Spotify login</a>
+          <button id="copylogin">Copy login link</button>
+          <p>Return here after signing in. Keep this one-time link private.</p>
+        </div>
+        <button class="primary" id="scan" hidden>Preview transfer →</button>
+      </section>
+      <article id="busy" hidden>
+        <small id="step"></small>
+        <h2 id="progress" role="status"></h2>
+        <div class="transfer-progress" role="progressbar" aria-labelledby="step" aria-describedby="progress"></div>
+        <p>Keep the Python process running.</p>
+      </article>
+      <section id="preview" hidden>
+        <small>PREVIEW &nbsp; / &nbsp; NO CHANGES YET</small>
+        <h2>Choose what moves</h2>
+        <p id="summary"></p>
+        <div id="notes"></div>
+        <div class="flex tools">
+          <button id="vibe">Current vibe</button
+          ><button id="full">Full library</button
+          ><button id="none">Clear</button>
+        </div>
+        <div id="groups"></div>
+        <div class="dock">
+          <span id="selection"></span
+          ><button class="primary" id="review">Review transfer →</button>
+        </div>
+      </section>
+      <article id="done" hidden>
+        <small id="outcome"></small>
+        <h2 id="result"></h2>
+        <div id="report"></div>
+        <p id="after"></p>
+      </article>
+      <footer>
+        VibeShift runs on this computer. It can’t transfer listening history or
+        clone Spotify recommendations.
+        <a
+          href="https://www.spotify.com/account/apps/"
+          target="_blank"
+          rel="noreferrer"
+          >Manage Spotify access</a
+        >
+      </footer>
+    </main>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="flex guide-heading">
+        <div>
+          <small>SPOTIFY / QUICK SETUP</small>
+          <h2 id="guide-title">Your music, in a few steps.</h2>
+        </div>
+        <button id="guide-close" aria-label="Close setup guide">Close</button>
+      </div>
+      <p class="guide-intro">You’ll need two Spotify accounts and a developer app owned by your Premium account.</p>
+      <p id="guide-position" class="guide-position" role="status">Step 1 of 5</p>
+      <section class="guide-step">
+        <h3 tabindex="-1">Create your Spotify app</h3>
+        <p>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Developer Dashboard ↗</a> with your Premium account. Create a Personal app, give it a name and description, and select Web API.</p>
+        <p>Add this exact Redirect URI, click <strong>Add</strong>, then save the app:</p>
+        <code class="guide-uri">http://127.0.0.1:8888/callback</code>
+        <img data-src="/assets/guide/create-app.png" alt="Spotify Create app form with VibeShift app details and the local callback redirect URI." />
+      </section>
+      <section class="guide-step" hidden>
+        <h3 tabindex="-1">Allow your other account</h3>
+        <p>In your app, open <strong>User Management</strong>. Enter the other account’s name and the email it uses for Spotify, then click <strong>Add user</strong>.</p>
+        <p>Make sure the account appears in the user list before connecting it.</p>
+        <img data-src="/assets/guide/add-user.png" alt="User Management tab showing the Add user form and an existing user with personal details blurred." />
+      </section>
+      <section class="guide-step" hidden>
+        <h3 tabindex="-1">Copy the Client ID</h3>
+        <p>Open <strong>Basic Information</strong> and copy your <strong>Client ID</strong>. Paste it into VibeShift’s Client ID field when you’re ready to connect.</p>
+        <p class="guide-tip">Use the Client ID only. VibeShift does not need your Client Secret.</p>
+        <img data-src="/assets/guide/client-id.png" alt="Basic Information credentials card with the Client ID partially blurred and the Client secret hidden." />
+      </section>
+      <section class="guide-step" hidden>
+        <h3 tabindex="-1">Connect both accounts</h3>
+        <p>Choose <strong>Connect source</strong> and sign in to the account you’re copying from. Return to VibeShift.</p>
+        <p>Choose <strong>Connect destination</strong>, then <strong>Copy login link</strong>. Open that link in a private window on this computer and sign in to the account receiving your music.</p>
+        <p class="guide-tip">Check both account IDs. Use separate logins so Spotify doesn’t connect the same account twice.</p>
+        <img data-src="/assets/guide/home.png" alt="VibeShift connection form with Client ID, Connect source and Connect destination controls." />
+      </section>
+      <section class="guide-step" hidden>
+        <h3 tabindex="-1">Preview, then transfer</h3>
+        <p>Choose <strong>Preview transfer</strong>. Pick what you want to copy, then choose <strong>Review transfer</strong> and check the destination.</p>
+        <p>Only <strong>Confirm transfer</strong> starts copying. Keep the Python process running until it finishes. For a quick first test, use <strong>Clear</strong> and select one playlist.</p>
+        <img data-src="/assets/guide/transfer.png" alt="VibeShift transfer progress with account details partially blurred." />
+        <details class="guide-help">
+          <summary>What does a finished transfer look like?</summary>
+          <p>You’ll see a transfer summary with links to your copied playlists. Click <strong>Disconnect</strong> when you’re finished.</p>
+          <img data-src="/assets/guide/connected.png" alt="Completed transfer summary listing copied playlists, tracks, saves and follows." loading="lazy" />
+        </details>
+      </section>
+      <details class="guide-help">
+        <summary>Getting a Spotify 403 error?</summary>
+        <p>Check that the app owner has Premium and the account you’re connecting is listed under <strong>User Management</strong>. Check the app’s permissions, then try connecting again.</p>
+        <img data-src="/assets/guide/if-you-get-this-error.png" alt="Spotify 403 error asking you to check User Management, app owner Premium and permissions." loading="lazy" />
+      </details>
+      <div class="flex guide-nav">
+        <button id="guide-prev" disabled>Previous</button>
+        <button id="guide-next" class="primary">Next →</button>
+      </div>
+    </dialog>
+    <dialog id="confirm">
+      <small>FINAL CHECK</small>
+      <h2 id="confirmTitle"></h2>
+      <div id="breakdown"></div>
+      <p>
+        New playlists are private. Selected library saves and follows take
+        effect on Spotify immediately. No automatic undo.
+      </p>
+      <div class="flex">
+        <button id="back">Go back</button
+        ><button class="primary" id="submit">Confirm transfer</button>
+      </div>
+    </dialog>
+  </body>
+</html>
